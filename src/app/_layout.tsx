@@ -1,18 +1,49 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { ThemeProvider, useTheme } from '@/context/theme-context';
+import { AuthProvider, useAuth } from '@/context/auth-context';
 
-SplashScreen.preventAutoHideAsync();
+function RootNavigator() {
+    const { session, isLoading } = useAuth();
+    const { theme } = useTheme();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
-  );
+    if (isLoading) {
+        return (
+            <View
+                style={{
+                    flex: 1,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    backgroundColor: theme.background,
+                }}
+            >
+                <ActivityIndicator size="large" color={theme.primary} />
+            </View>
+        );
+    }
+
+    return (
+        <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={Boolean(session)}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="orders" />
+            </Stack.Protected>
+            <Stack.Protected guard={!session}>
+                <Stack.Screen name="sign-in" />
+            </Stack.Protected>
+        </Stack>
+    );
+}
+
+export default function RootLayout() {
+    return (
+        <ThemeProvider>
+            <AuthProvider>
+                <RootNavigator />
+                <StatusBar style="auto" />
+            </AuthProvider>
+        </ThemeProvider>
+    );
 }
