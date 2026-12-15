@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/theme-context';
@@ -19,8 +19,8 @@ export function Toast({
     icon = 'checkmark-circle',
 }: ToastProps) {
     const { theme } = useTheme();
-    const opacity = useRef(new Animated.Value(0)).current;
-    const translateY = useRef(new Animated.Value(-30)).current;
+    const [opacity] = useState(() => new Animated.Value(0));
+    const [translateY] = useState(() => new Animated.Value(-30));
 
     useEffect(() => {
         if (visible) {
@@ -59,7 +59,7 @@ export function Toast({
 
             return () => clearTimeout(timer);
         }
-    }, [visible]);
+    }, [duration, onHide, opacity, translateY, visible]);
 
     if (!visible) return null;
 

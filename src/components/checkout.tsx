@@ -33,6 +33,8 @@ interface CheckoutProps {
 
 type Step = 'shipping' | 'payment' | 'review';
 
+const generateOrderId = () => 'ORD-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+
 interface ShippingForm {
     fullName: string;
     email: string;
@@ -157,7 +159,7 @@ export function Checkout({ visible, cart, onClose, onComplete }: CheckoutProps) 
     };
 
     const placeOrder = async () => {
-        const generatedOrderId = 'ORD-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+        const generatedOrderId = generateOrderId();
 
         if (isSupabaseConfigured && user) {
             setSubmitting(true);
