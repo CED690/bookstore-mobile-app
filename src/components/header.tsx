@@ -2,7 +2,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useTheme } from '@/context/theme-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
 interface HeaderProps {
@@ -23,8 +23,8 @@ export function Header({
     onSignOutPress,
 }: HeaderProps) {
     const { theme } = useTheme();
-    const opacity = useRef(new Animated.Value(0)).current;
-    const translateY = useRef(new Animated.Value(-10)).current;
+    const [opacity] = useState(() => new Animated.Value(0));
+    const [translateY] = useState(() => new Animated.Value(-10));
 
     useEffect(() => {
         Animated.parallel([
@@ -39,7 +39,7 @@ export function Header({
                 useNativeDriver: true,
             }),
         ]).start();
-    }, []);
+    }, [opacity, translateY]);
 
     return (
         <Animated.View

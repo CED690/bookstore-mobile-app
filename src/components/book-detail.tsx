@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -76,13 +76,13 @@ export function BookDetail({
     const [quantity, setQuantity] = useState(1);
     const [activeTab, setActiveTab] = useState<'about' | 'reviews'>('about');
     const [reviews, setReviews] = useState<BookReview[]>(() => getReviewsFor(book.id).map((r, i) => ({ ...r, id: `seed-${i}` })));
-    const [loadingReviews, setLoadingReviews] = useState(false);
+    const [loadingReviews, setLoadingReviews] = useState(isSupabaseConfigured);
     const [userRating, setUserRating] = useState(5);
     const [userComment, setUserComment] = useState('');
     const [submittingReview, setSubmittingReview] = useState(false);
 
-    const slideY = useRef(new Animated.Value(60)).current;
-    const opacity = useRef(new Animated.Value(0)).current;
+    const [slideY] = useState(() => new Animated.Value(60));
+    const [opacity] = useState(() => new Animated.Value(0));
 
     useEffect(() => {
         Animated.parallel([
@@ -97,13 +97,12 @@ export function BookDetail({
                 useNativeDriver: true,
             }),
         ]).start();
-    }, []);
+    }, [opacity, slideY]);
 
     useEffect(() => {
         if (!isSupabaseConfigured) return;
 
         let mounted = true;
-        setLoadingReviews(true);
         supabase
             .from('reviews')
             .select('id, author_name, rating, comment, user_id')
@@ -277,7 +276,7 @@ export function BookDetail({
                         </Text>
 
                         <Text style={[styles.sectionHeading, { color: theme.textPrimary }]}>
-                            What you'll love
+                            What you&apos;ll love
                         </Text>
                         <Bullet text="Beautifully paced narrative with vivid characters" />
                         <Bullet text="Perfect for fans of contemporary fiction" />

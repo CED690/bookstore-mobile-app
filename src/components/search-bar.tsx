@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { TextInput, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/theme-context';
@@ -12,7 +12,7 @@ interface SearchBarProps {
 export function SearchBar({ value, onChangeText, placeholder = 'Search...' }: SearchBarProps) {
     const { theme } = useTheme();
     const [focused, setFocused] = useState(false);
-    const scale = useRef(new Animated.Value(1)).current;
+    const [scale] = useState(() => new Animated.Value(1));
 
     const onFocus = () => {
         setFocused(true);

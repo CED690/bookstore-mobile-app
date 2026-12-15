@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, ViewStyle, StyleProp } from 'react-native';
 
 interface AnimatedViewProps {
@@ -16,8 +16,8 @@ export function AnimatedView({
     offset = 16,
     style,
 }: AnimatedViewProps) {
-    const opacity = useRef(new Animated.Value(0)).current;
-    const translateY = useRef(new Animated.Value(offset)).current;
+    const [opacity] = useState(() => new Animated.Value(0));
+    const [translateY] = useState(() => new Animated.Value(offset));
 
     useEffect(() => {
         Animated.parallel([
@@ -34,7 +34,7 @@ export function AnimatedView({
                 useNativeDriver: true,
             }),
         ]).start();
-    }, []);
+    }, [delay, duration, opacity, translateY]);
 
     return (
         <Animated.View style={[style, { opacity, transform: [{ translateY }] }]}>
