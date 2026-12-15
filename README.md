@@ -1,56 +1,180 @@
-# Welcome to your Expo app 👋
+# BookStore — Full-Stack Mobile Application
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## 1. Project Overview
+**BookStore** is a full-stack mobile e-commerce application built with **React Native**, **TypeScript**, **Expo (SDK 58)**, and **Supabase**. It allows users to browse a catalog of books, search and filter by genre or favorites, inspect book details and community reviews, manage a persistent shopping cart, complete a multi-step checkout, and view their order history.
 
-## Get started
+---
 
-1. Install dependencies
+## 2. Project Description
+This project prepares the BookStore mobile application for production deployment through systematic testing (unit, component, and auth integration), defect resolution, Supabase Row Level Security (RLS) verification, React Native performance optimization, Git/GitHub version control, and Expo Application Services (EAS) build configuration.
 
+---
+
+## 3. Application Features
+- **Authentication & Protected Routes:** Email/password Sign Up and Sign In via Supabase Auth, session persistence via `expo-sqlite/localStorage`, and route guards via `expo-router` `Stack.Protected`.
+- **Book Catalog & Search:** Two-column grid of books with live search by title/author and category chips (`All`, `Favorites`, `Fiction`, `Sci-Fi`, `Self-Help`, `Fantasy`, `Romance`).
+- **Favorites:** Toggle favorite books synced with the Supabase `favorites` table per authenticated user.
+- **Book Details & Reviews:** Modal detail view with ratings breakdown, description, and Supabase-backed user reviews.
+- **Persistent Cart & Multi-Step Checkout:** Add/update/remove cart items synced with `cart_items`, followed by a 3-step checkout (Shipping, Payment, Review) that creates records in `orders` and `order_items`.
+- **Order History:** View past orders, line items, shipping city, status, and totals (`src/app/orders.tsx`).
+- **Light / Dark Theme:** System-aware theme toggle (`ThemeProvider`).
+
+---
+
+## 4. Technology Stack
+| Layer | Technology | Version |
+|---|---|---|
+| Mobile Framework | React Native | `0.88.1` |
+| Language | TypeScript | `~6.0.3` |
+| Platform / Routing | Expo & Expo Router | `~58.1.1` / `~58.0.34` |
+| Backend / Auth / DB | Supabase (`@supabase/supabase-js`) | `^2.120.0` |
+| Testing | Jest & React Native Testing Library | `^30.5.2` / `^14.1.1` |
+| Linting | ESLint (`eslint-config-expo`) | `^9.0.0` |
+| Build Service | Expo Application Services (EAS) | `eas.json` (`>= 16.0.0`) |
+
+---
+
+## 5. Installation and Setup Instructions
+1. **Clone the repository:**
+   ```bash
+   git clone <your-github-repo-url>
+   cd ReactNativeTemplate
+   ```
+2. **Install dependencies:**
    ```bash
    npm install
    ```
-
-2. Start the app
-
+3. **Configure environment variables:**
+   Copy `.env.example` to `.env` and fill in your Supabase project credentials (never commit `.env`):
    ```bash
-   npx expo start
+   cp .env.example .env
    ```
+4. **Initialize Supabase database:**
+   Open the Supabase SQL Editor and execute [`supabase/schema.sql`](supabase/schema.sql) to create tables, indexes, grants, RLS policies, and seed book data.
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## 6. Required Dependencies
+Key runtime dependencies (from `package.json`):
+- `expo`, `expo-router`, `expo-constants`, `expo-device`, `expo-image`, `expo-splash-screen`, `expo-sqlite`
+- `react`, `react-native`, `react-native-safe-area-context`, `react-native-screens`, `react-native-gesture-handler`, `react-native-reanimated`
+- `@supabase/supabase-js`, `react-native-url-polyfill`, `@expo/vector-icons`
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Development & testing dependencies:
+- `typescript`, `eslint`, `eslint-config-expo`, `jest`, `jest-expo`, `@testing-library/react-native`, `@types/jest`
 
-## Get a fresh project
+---
 
-When you're ready, run:
+## 7. Environment Variables
+*(Names and descriptions only — never commit actual keys or secrets.)*
 
-```bash
-npm run reset-project
+| Variable Name | Description |
+|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | Your Supabase project API URL (e.g., `https://<project-ref>.supabase.co`). |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase anon/publishable client key safe for mobile client usage with RLS enabled. |
+
+---
+
+## 8. Instructions for Running the Application
+- **Start Expo development server:**
+  ```bash
+  npm start
+  ```
+- **Run on Android emulator/device:**
+  ```bash
+  npm run android
+  ```
+- **Run on iOS simulator (macOS):**
+  ```bash
+  npm run ios
+  ```
+- **Run on Web:**
+  ```bash
+  npm run web
+  ```
+
+---
+
+## 9. Build and Deployment Commands (EAS)
+Configured in [`eas.json`](eas.json) and [`app.json`](app.json):
+- **Development build (internal):**
+  ```bash
+  npx eas-cli build --profile development --platform android
+  ```
+- **Preview build (internal APK for testing):**
+  ```bash
+  npx eas-cli build --profile preview --platform android
+  ```
+- **Production build (Android App Bundle `.aab`):**
+  ```bash
+  npx eas-cli build --profile production --platform android
+  ```
+
+---
+
+## 10. Database Schema & Entity Relationship Diagram (ERD)
+Defined in [`supabase/schema.sql`](supabase/schema.sql):
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--o{ FAVORITES : "owns"
+    AUTH_USERS ||--o{ CART_ITEMS : "owns"
+    AUTH_USERS ||--o{ ORDERS : "places"
+    AUTH_USERS ||--o{ ORDER_ITEMS : "owns"
+    AUTH_USERS ||--o{ REVIEWS : "writes"
+    AUTH_USERS ||--|| PROFILES : "has"
+    BOOKS ||--o{ FAVORITES : "in"
+    BOOKS ||--o{ CART_ITEMS : "in"
+    BOOKS ||--o{ ORDER_ITEMS : "referenced_by"
+    BOOKS ||--o{ REVIEWS : "has"
+    ORDERS ||--|{ ORDER_ITEMS : "contains"
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Tables:
+- `public.books` — Catalog of books (`id`, `title`, `author`, `price`, `rating`, `cover`, `genre`, `description`)
+- `public.favorites` — Per-user favorite book IDs (`user_id`, `book_id`)
+- `public.cart_items` — Per-user shopping cart items (`user_id`, `book_id`, `quantity`)
+- `public.orders` — Customer orders (`id`, `user_id`, `subtotal`, `shipping_cost`, `tax`, `total`, shipping fields, `status`)
+- `public.order_items` — Line items per order (`order_id`, `user_id`, `book_id`, `quantity`, `unit_price`)
+- `public.reviews` — Book reviews (`book_id`, `user_id`, `author_name`, `rating`, `comment`)
+- `public.profiles` — User shipping profile (`id`, `full_name`, `email`, `phone`, `address`, `city`, `zip`)
 
-### Other setup steps
+---
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## 11. Supabase Configuration & Security
+- **Row Level Security (RLS):** Enabled on all 7 tables in `public`.
+  - `books` & `reviews`: Public `SELECT` for `anon` and `authenticated`; `reviews` `INSERT`/`UPDATE`/`DELETE` restricted to `(select auth.uid()) = user_id`.
+  - `favorites`, `cart_items`, `orders`, `order_items`: Restricted to `authenticated` users where `(select auth.uid()) = user_id`.
+  - `profiles`: Restricted to `authenticated` users where `(select auth.uid()) = id`.
+- **Credential Hygiene:** `.env` is excluded via `.gitignore`; no `service_role` key is present anywhere in client code or Git history.
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## 12. Testing Procedures
+- **Run automated test suite (Jest + React Native Testing Library):**
+  ```bash
+  npm test
+  ```
+  Covers:
+  - Unit tests: `src/utils/__tests__/bookstore.test.ts` (filtering, cart/tax/shipping calculations, auth validation)
+  - Component tests: `src/components/__tests__/components.test.tsx` (`BookCard`, `SearchBar`, `CategoryChips`)
+  - Auth integration tests: `src/context/__tests__/auth-integration.test.tsx` (`AuthProvider` + `SignInScreen` login/signup/error handling)
+- **Type checking & linting:**
+  ```bash
+  npx tsc --noEmit
+  npm run lint
+  ```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+---
 
-## Join the community
+## 13. Debugging Records Summary
+1. **TypeScript 6 `baseUrl` Deprecation (`TS5101`):** Added `"ignoreDeprecations": "6.0"` and `"types": ["jest"]` in `tsconfig.json`.
+2. **ESLint `react-hooks/refs` & `purity` Errors (44 problems → 0):** Replaced `useRef(new Animated.Value(...)).current` with `useState(() => new Animated.Value(...))[0]`, moved `generateOrderId` to module scope in `checkout.tsx`, removed unused `useEffect` in `theme-context.tsx`, and stripped UTF-8 BOMs from `books.ts` and `toast.tsx`.
+3. **Jest `expo-modules-core` Resolution Failure:** Mapped `expo-modules-core` in `jest.config.js` to `node_modules/expo/node_modules/expo-modules-core`.
+4. **RNTL v14 Async `render` & `fireEvent`:** Updated component and integration tests to `await render(...)`, `screen`, and `await fireEvent(...)`.
 
-Join our community of developers creating universal apps.
+---
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## 14. Known Issues and Limitations
+- **Live Network / Device Evidence:** Automated tests mock Supabase auth calls; live multi-user RLS screenshots, GitHub push, and EAS Android `.apk` installation on a physical device/emulator must be executed in an authenticated live environment.
+- **iOS Build:** Actual iOS `.ipa` compilation requires an Apple Developer account and macOS/EAS credentials; iOS configuration (`bundleIdentifier`) is prepared in `app.json`.
