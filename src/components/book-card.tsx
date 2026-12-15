@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { View, Text, Image, StyleSheet, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Book } from '@/types/book';
@@ -18,7 +18,7 @@ interface BookCardProps {
     index?: number;
 }
 
-export function BookCard({
+export const BookCard = memo(function BookCard({
     book,
     onPress,
     isFavorite,
@@ -71,7 +71,7 @@ export function BookCard({
             </PressableScale>
         </AnimatedView>
     );
-}
+});
 
 export { CARD_WIDTH };
 

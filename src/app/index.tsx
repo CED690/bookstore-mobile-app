@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     View,
     Text,
@@ -28,6 +28,7 @@ import { Book } from '@/types/book';
 import { useTheme } from '@/context/theme-context';
 import { useAuth } from '@/context/auth-context';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { filterBooks } from '@/utils/bookstore';
 
 const STORE_CATEGORIES = ['All', 'Favorites', ...CATEGORIES.filter((c) => c !== 'All')];
 
@@ -129,51 +130,51 @@ export default function BookStoreScreen() {
         };
     }, [user]);
 
-    const filteredBooks = books.filter((book) => {
-        const matchesCategory =
-            selectedCategory === 'All' ||
-            (selectedCategory === 'Favorites'
-                ? favorites.has(book.id)
-                : book.genre === selectedCategory);
-        const matchesSearch =
-            book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            book.author.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesCategory && matchesSearch;
-    });
+    const filteredBooks = useMemo(
+        () => filterBooks(books, selectedCategory, searchQuery, favorites),
+        [books, selectedCategory, searchQuery, favorites]
+    );
 
-    const toggleFavorite = async (id: string) => {
-        const wasFavorite = favorites.has(id);
+    const toggleFavorite = useCallback(
+        async (id: string) => {
+            const wasFavorite = favorites.has(id);
 
-        setFavorites((prev) => {
-            const next = new Set(prev);
-            if (wasFavorite) {
-                next.delete(id);
-            } else {
-                next.add(id);
-            }
-            return next;
-        });
-
-        if (!isSupabaseConfigured || !user) return;
-
-        const { error } = wasFavorite
-            ? await supabase.from('favorites').delete().eq('user_id', user.id).eq('book_id', id)
-            : await supabase.from('favorites').insert({ user_id: user.id, book_id: id });
-
-        if (error) {
             setFavorites((prev) => {
-                const reverted = new Set(prev);
+                const next = new Set(prev);
                 if (wasFavorite) {
-                    reverted.add(id);
+                    next.delete(id);
                 } else {
-                    reverted.delete(id);
+                    next.add(id);
                 }
-                return reverted;
+                return next;
             });
-            setToastMessage('Could not update favorite');
-            setToastVisible(true);
-        }
-    };
+
+            if (!isSupabaseConfigured || !user) return;
+
+            const { error } = wasFavorite
+                ? await supabase
+                      .from('favorites')
+                      .delete()
+                      .eq('user_id', user.id)
+                      .eq('book_id', id)
+                : await supabase.from('favorites').insert({ user_id: user.id, book_id: id });
+
+            if (error) {
+                setFavorites((prev) => {
+                    const reverted = new Set(prev);
+                    if (wasFavorite) {
+                        reverted.add(id);
+                    } else {
+                        reverted.delete(id);
+                    }
+                    return reverted;
+                });
+                setToastMessage('Could not update favorite');
+                setToastVisible(true);
+            }
+        },
+        [favorites, user]
+    );
 
     const handleSignOut = () => {
         Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -265,8 +266,29 @@ export default function BookStoreScreen() {
         setDeleteTarget(null);
     };
 
-    const cartTotal = cart.reduce((sum, item) => sum + item.book.price * item.quantity, 0);
-    const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const cartTotal = useMemo(
+        () => cart.reduce((sum, item) => sum + item.book.price * item.quantity, 0),
+        [cart]
+    );
+    const cartCount = useMemo(
+        () => cart.reduce((sum, item) => sum + item.quantity, 0),
+        [cart]
+    );
+
+    const bookKeyExtractor = useCallback((item: Book) => item.id, []);
+
+    const renderBookItem = useCallback(
+        ({ item, index }: { item: Book; index: number }) => (
+            <BookCard
+                book={item}
+                onPress={setSelectedBook}
+                isFavorite={favorites.has(item.id)}
+                onToggleFavorite={toggleFavorite}
+                index={index}
+            />
+        ),
+        [favorites, toggleFavorite]
+    );
 
     const startCheckout = () => {
         if (cart.length === 0) {
@@ -326,20 +348,16 @@ export default function BookStoreScreen() {
 
             <FlatList
                 data={filteredBooks}
-                keyExtractor={(item) => item.id}
+                keyExtractor={bookKeyExtractor}
                 numColumns={2}
                 columnWrapperStyle={styles.columnWrapper}
                 contentContainerStyle={styles.bookList}
                 showsVerticalScrollIndicator={false}
-                renderItem={({ item, index }) => (
-                    <BookCard
-                        book={item}
-                        onPress={setSelectedBook}
-                        isFavorite={favorites.has(item.id)}
-                        onToggleFavorite={toggleFavorite}
-                        index={index}
-                    />
-                )}
+                initialNumToRender={6}
+                maxToRenderPerBatch={6}
+                windowSize={5}
+                removeClippedSubviews
+                renderItem={renderBookItem}
                 ListEmptyComponent={
                     loadingBooks ? (
                         <View style={styles.emptyState}>
