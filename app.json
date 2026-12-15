@@ -1,16 +1,23 @@
 {
   "expo": {
-    "name": "ReactNativeTemplate",
-    "slug": "ReactNativeTemplate",
+    "name": "BookStore",
+    "slug": "bookstore-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "reactnativetemplate",
+    "scheme": "bookstore",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ailynnsuliguin.bookstore",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.ailynnsuliguin.bookstore",
+      "versionCode": 1,
+      "permissions": [
+        "INTERNET"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
