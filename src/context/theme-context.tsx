@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { LightColors, DarkColors, BookStoreTheme } from '@/constants/book-store-theme';
 
@@ -24,12 +24,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const isDark = effectiveMode === 'dark';
     const theme = isDark ? DarkColors : LightColors;
 
-    const toggle = () => {
-        setMode(isDark ? 'light' : 'dark');
-    };
+    const toggle = useCallback(() => {
+        setMode((prev) => {
+            const currentlyDark =
+                prev === 'system' ? systemScheme === 'dark' : prev === 'dark';
+            return currentlyDark ? 'light' : 'dark';
+        });
+    }, [systemScheme]);
+
+    const value = useMemo(
+        () => ({ theme, mode, isDark, setMode, toggle }),
+        [theme, mode, isDark, toggle]
+    );
 
     return (
-        <ThemeContext.Provider value={{ theme, mode, isDark, setMode, toggle }}>
+        <ThemeContext.Provider value={value}>
             {children}
         </ThemeContext.Provider>
     );

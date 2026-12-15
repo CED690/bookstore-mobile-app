@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
     View,
     Text,
@@ -48,6 +48,7 @@ export default function OrdersScreen() {
             )
             .eq('user_id', user.id)
             .order('created_at', { ascending: false })
+            .limit(50)
             .then(({ data, error }) => {
                 if (!mounted) return;
                 if (!error && data) {
@@ -60,6 +61,62 @@ export default function OrdersScreen() {
             mounted = false;
         };
     }, [user]);
+
+    const orderKeyExtractor = useCallback((item: OrderRow) => item.id, []);
+
+    const renderOrderItem = useCallback(
+        ({ item }: { item: OrderRow }) => {
+            const dateStr = new Date(item.created_at).toLocaleDateString();
+            return (
+                <View style={[styles.card, { backgroundColor: theme.surface }]}>
+                    <View style={styles.cardTop}>
+                        <View>
+                            <Text style={[styles.orderId, { color: theme.textPrimary }]}>
+                                {item.id}
+                            </Text>
+                            <Text style={[styles.orderDate, { color: theme.textSecondary }]}>
+                                {dateStr} · {item.shipping_city}
+                            </Text>
+                        </View>
+                        <View style={[styles.statusBadge, { backgroundColor: theme.success }]}>
+                            <Text style={styles.statusText}>{item.status}</Text>
+                        </View>
+                    </View>
+
+                    <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+                    {item.order_items.map((oi) => {
+                        const bookInfo = Array.isArray(oi.books) ? oi.books[0] : oi.books;
+                        return (
+                            <View key={oi.id} style={styles.itemRow}>
+                                <Text
+                                    style={[styles.itemTitle, { color: theme.textBody }]}
+                                    numberOfLines={1}
+                                >
+                                    {oi.quantity} × {bookInfo?.title ?? 'Book'}
+                                </Text>
+                                <Text style={[styles.itemPrice, { color: theme.textPrimary }]}>
+                                    ${(Number(oi.unit_price) * oi.quantity).toFixed(2)}
+                                </Text>
+                            </View>
+                        );
+                    })}
+
+                    <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+                    <View style={styles.totalRow}>
+                        <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>
+                            Total
+                        </Text>
+                        <Text style={[styles.totalValue, { color: theme.textPrimary }]}>
+                            ${Number(item.total).toFixed(2)}
+                        </Text>
+                    </View>
+                </View>
+            );
+        },
+        [theme]
+    );
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -78,8 +135,11 @@ export default function OrdersScreen() {
             ) : (
                 <FlatList
                     data={orders}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={orderKeyExtractor}
                     contentContainerStyle={styles.list}
+                    initialNumToRender={8}
+                    maxToRenderPerBatch={8}
+                    windowSize={5}
                     ListEmptyComponent={
                         <View style={styles.center}>
                             <Ionicons name="receipt-outline" size={48} color={theme.placeholder} />
@@ -88,56 +148,7 @@ export default function OrdersScreen() {
                             </Text>
                         </View>
                     }
-                    renderItem={({ item }) => {
-                        const dateStr = new Date(item.created_at).toLocaleDateString();
-                        return (
-                            <View style={[styles.card, { backgroundColor: theme.surface }]}>
-                                <View style={styles.cardTop}>
-                                    <View>
-                                        <Text style={[styles.orderId, { color: theme.textPrimary }]}>
-                                            {item.id}
-                                        </Text>
-                                        <Text style={[styles.orderDate, { color: theme.textSecondary }]}>
-                                            {dateStr} · {item.shipping_city}
-                                        </Text>
-                                    </View>
-                                    <View style={[styles.statusBadge, { backgroundColor: theme.success }]}>
-                                        <Text style={styles.statusText}>{item.status}</Text>
-                                    </View>
-                                </View>
-
-                                <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-                                {item.order_items.map((oi) => {
-                                    const bookInfo = Array.isArray(oi.books) ? oi.books[0] : oi.books;
-                                    return (
-                                        <View key={oi.id} style={styles.itemRow}>
-                                            <Text
-                                                style={[styles.itemTitle, { color: theme.textBody }]}
-                                                numberOfLines={1}
-                                            >
-                                                {oi.quantity} × {bookInfo?.title ?? 'Book'}
-                                            </Text>
-                                            <Text style={[styles.itemPrice, { color: theme.textPrimary }]}>
-                                                ${(Number(oi.unit_price) * oi.quantity).toFixed(2)}
-                                            </Text>
-                                        </View>
-                                    );
-                                })}
-
-                                <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-                                <View style={styles.totalRow}>
-                                    <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>
-                                        Total
-                                    </Text>
-                                    <Text style={[styles.totalValue, { color: theme.textPrimary }]}>
-                                        ${Number(item.total).toFixed(2)}
-                                    </Text>
-                                </View>
-                            </View>
-                        );
-                    }}
+                    renderItem={renderOrderItem}
                 />
             )}
         </SafeAreaView>

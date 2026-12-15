@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
     }, []);
 
-    const signIn = async (email: string, password: string) => {
+    const signIn = useCallback(async (email: string, password: string) => {
         if (!isSupabaseConfigured) {
             return { error: 'Supabase is not configured. Add your keys to .env first.' };
         }
@@ -61,9 +61,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             password,
         });
         return { error: error ? error.message : null };
-    };
+    }, []);
 
-    const signUp = async (email: string, password: string) => {
+    const signUp = useCallback(async (email: string, password: string) => {
         if (!isSupabaseConfigured) {
             return {
                 error: 'Supabase is not configured. Add your keys to .env first.',
@@ -78,24 +78,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             error: error ? error.message : null,
             needsEmailConfirmation: Boolean(!error && !data.session),
         };
-    };
+    }, []);
 
-    const signOut = async () => {
+    const signOut = useCallback(async () => {
         if (!isSupabaseConfigured) return;
         await supabase.auth.signOut();
-    };
+    }, []);
+
+    const value = useMemo(
+        () => ({
+            session,
+            user: session?.user ?? null,
+            isLoading,
+            signIn,
+            signUp,
+            signOut,
+        }),
+        [session, isLoading, signIn, signUp, signOut]
+    );
 
     return (
-        <AuthContext.Provider
-            value={{
-                session,
-                user: session?.user ?? null,
-                isLoading,
-                signIn,
-                signUp,
-                signOut,
-            }}
-        >
+        <AuthContext.Provider value={value}>
             {children}
         </AuthContext.Provider>
     );
